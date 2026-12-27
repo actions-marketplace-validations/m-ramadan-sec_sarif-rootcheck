@@ -1,0 +1,52 @@
+name: Demo the published action
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Restore the missing package directory in a copy
+        id: review
+        uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+        with:
+          report: examples/checkout.sarif
+          confirm-prefix: sarif_rootcheck/
+      - name: Check the copy against the expected synthetic report
+        shell: bash
+        env:
+          COPY: ${{ steps.review.outputs.fixed-report }}
+          STATUS: ${{ steps.review.outputs.status }}
+          CHANGED: ${{ steps.review.outputs.changed }}
+        run: |
+          test "$STATUS" = fixed
+          test "$CHANGED" = 2
+          python -I - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          expected = json.loads(Path("examples/checkout.sarif").read_bytes())
+          for result in expected["runs"][0]["results"]:
+              location = result["locations"][0]["physicalLocation"]["artifactLocation"]
+              location["uri"] = "sarif_rootcheck/" + location["uri"]
+          if json.loads(Path(os.environ["COPY"]).read_bytes()) != expected:
+              raise SystemExit("Unexpected changes to the synthetic report")
+          print("Both paths corrected. Other fields preserved.")
+          PY
+          git diff --exit-code -- examples/checkout.sarif
+          cp "$COPY" verified-demo.sarif
+      - name: Check the verified report with the default action
+        uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+        with:
+          report: verified-demo.sarif

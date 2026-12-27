@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-27
 
+- Add a GitHub composite action with check-only defaults, a blocking exit status and optional verified output in runner temp.
+- Add Safe Auto-Fix with explicit directory confirmation, per-run evidence checks, verification of the serialized copy and protection against overwrites.
 - Read a trusted checkout's file list directly with `--git ROOT`, optionally selecting a full local commit or tree ID with `--rev`.
 - Add a synthetic report to demonstrate missing package paths against this checkout.
 

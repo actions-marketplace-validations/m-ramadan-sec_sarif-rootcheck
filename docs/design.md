@@ -72,3 +72,36 @@ A generated file may legitimately be absent. A symlink or submodule entry
 can match a name without proving a usable source location. An incomplete
 manifest can hide competing directories. Check both the scanned revision and
 the producer configuration before acting on a suggestion.
+
+## Repair contract
+
+`--fix-output NEW_FILE` and `--confirm-prefix DIR` must appear together.
+The confirmation is a literal, case-sensitive directory with an optional
+trailing slash. Each run must be matched, empty or a unique candidate
+for the approved prefix. A single bad run blocks publication, even after
+other runs have been processed in memory.
+
+Only affected runs are edited. The repairer rejects artifact inventories,
+base maps, external property references and graphs on those runs. Each
+affected result must have one inline primary location without an index
+or base ID. Analysis targets, additional locations, stacks, code flows,
+graphs, attachments, fixes and work item URIs need manual review. These
+checks cover a subset of SARIF. Regenerate complex reports at the source.
+
+The repairer prepends the approved directory to the decoded primary path
+and percent-encodes the resulting URI. Messages, properties, line numbers
+and fingerprints are retained. Their contents are never recalculated.
+JSON whitespace and escape spelling may change. Numeric precision loss
+during serialization blocks repair. A copy with no edits retains the
+source bytes. The 16 MiB limit applies to the resulting UTF-8 document.
+
+Rootcheck parses the serialized copy and repeats the path check against
+the same in-memory manifest. It stages the bytes in a private temporary
+directory beside the destination. A hard link publishes the complete
+file only if the destination name is free. Unsupported filesystems and
+existing paths cause exit 2. There is no fallback to overwriting a file.
+
+In repair mode, JSON success describes the verified runs and adds
+`"fix": {"status": "written", "changed": 2}` for two edited URI fields.
+A refusal exits 1 and returns `schema` and `fix` with status `refused` and
+a reason. Input and storage errors exit 2 with diagnostics on stderr.

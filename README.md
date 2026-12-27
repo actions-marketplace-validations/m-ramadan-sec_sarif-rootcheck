@@ -9,6 +9,10 @@ have that file. Only the API also has `src/policy.py`. Together the two paths
 suggest a directory worth checking. If both services have both files,
 sarif-rootcheck reports the ambiguity and leaves the decision to you.
 
+Use the [GitHub Action](#github-action) to stop a bad upload or
+[write a verified copy](#safe-auto-fix) after reviewing the scan directory.
+Checking alone never modifies a report.
+
 ## Try it
 
 Use Python 3.11 or newer. From a clone, the module runs offline with no
@@ -37,6 +41,61 @@ To check the corrected example and get exit 0, run
 ```sh
 python -m sarif_rootcheck examples/corrected.sarif examples/tree.txt
 ```
+
+## Safe Auto-Fix
+
+Check the scanner's working directory first. The two files in the example
+above both belong to `services/api/`. To approve that exact prefix and
+write a new report, choose a filename that does not exist.
+
+```sh
+python -m sarif_rootcheck examples/subfolder.sarif examples/tree.txt --confirm-prefix services/api/ --fix-output reviewed.sarif
+python -m sarif_rootcheck reviewed.sarif examples/tree.txt
+```
+
+The first command updates two primary URIs in the copy. The second reports
+`2/2 matched`. The original file stays unchanged. Use the same options with
+`--git .` for a local checkout.
+
+- A missing path must have a single shared prefix supported by at least two
+  distinct files per affected run. Confirmation cannot override ambiguity.
+- One unsafe run blocks the whole operation. Indexed, base-relative and
+  linked locations in affected results need manual review.
+- Rootcheck checks the serialized copy again before creating the destination.
+  It never replaces an existing entry. Choose a private directory on a
+  filesystem supporting hard links.
+- A clean report produces an unchanged copy. Treat every copy as sensitive.
+  Review it before upload. See [repair limits](docs/design.md#repair-contract).
+
+## GitHub Action
+
+The composite action needs Bash, Git and Python 3.11+ on PATH. It uses the
+code bundled at the selected ref without installing packages. Add this step
+after checkout and report generation in a trusted job.
+
+```yaml
+- name: Check report paths before upload
+  uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+  with:
+    report: results.sarif
+```
+
+Missing or unsupported paths fail the step. For a known scan directory,
+use the following step instead. Keep the prefix in reviewed workflow
+configuration and consume `steps.rootcheck.outputs.fixed-report` on success.
+
+```yaml
+- name: Verify a corrected copy
+  id: rootcheck
+  uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+  with:
+    report: results.sarif
+    confirm-prefix: services/api/
+```
+
+The action never uploads results. See the [runnable workflow and outputs](docs/action.md)
+for a complete synthetic example and the [security guide](SECURITY.md) for
+permissions and pinning.
 
 ## Try it against this checkout
 
@@ -84,9 +143,9 @@ Use `--null` for NUL-terminated entries from [Git](https://git-scm.com/docs/git-
 
 | Exit | Meaning | Next step |
 | --- | --- | --- |
-| 0 | Every run matched or had an empty results array | Check scanner success separately. |
-| 1 | At least one missing or unsupported primary location | Inspect the zero-based run and result numbers. Verify the checkout, working directory and output configuration. Regenerate and check again. |
-| 2 | Invalid input, usage or resource limit | Check the file format and size. |
+| 0 | Every run matched or was empty after any requested repair | Check scanner success separately. |
+| 1 | Missing or unsupported primary location, or repair refused | Inspect the zero-based run and result numbers. Verify the checkout, working directory and output configuration. Regenerate and check again. |
+| 2 | Invalid input, usage, resource limit or write failure | Check the file format and size. |
 
 By default the output omits paths, messages, rule IDs and source text.
 Use `--show-paths` locally to reveal a unique prefix and up to five problem
@@ -98,7 +157,7 @@ examples per run. Treat those values as untrusted. JSON schema 1 returns
 - The check models [GitHub's repository-relative interpretation](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support) of **relative** primary URIs. It counts base IDs without resolving them.
 - Only inline SARIF 2.1.0 `results[].locations[0].physicalLocation.artifactLocation.uri` is checked. Absolute URIs, parent traversal, index-only references and missing primary paths need review.
 - Path membership cannot establish intent, detect a wrong file that already exists, verify line numbers, follow symlinks, validate the full SARIF schema or predict upload success.
-- Reports stay unchanged. The command never follows a reported path. Only `--git` invokes Git, with network transports disabled. Manifest mode needs no Git installation.
+- The original report stays unchanged. The command never follows a reported path. Only `--git` invokes Git, with network transports disabled. Manifest mode needs no Git installation.
 
 See [the design](docs/design.md), [evidence and alternatives](docs/landscape.md)
 and [reproducible comparison](docs/comparison.md).

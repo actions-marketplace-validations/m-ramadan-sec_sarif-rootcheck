@@ -10,14 +10,14 @@ Use Python 3.11+ and Git. In a virtual environment, run
 ```sh
 python -m pip install ruff==0.17.8 mypy==2.5.0
 python -m unittest discover -s tests -v
-ruff format --check sarif_rootcheck tests
-ruff check sarif_rootcheck tests
-mypy sarif_rootcheck tests
+ruff format --check sarif_rootcheck tests action_runner.py
+ruff check sarif_rootcheck tests action_runner.py
+mypy sarif_rootcheck tests action_runner.py
 python -m pip install .
 sarif-rootcheck examples/corrected.sarif examples/tree.txt --json
 ```
 
-The tests use only the standard library. The Git test skips when Git is
+The tests use only the standard library. Git integration tests skip when Git is
 unavailable. Ruff checks formatting and lint, mypy checks types, and
 setuptools builds the distribution. None ships as a runtime dependency.
 

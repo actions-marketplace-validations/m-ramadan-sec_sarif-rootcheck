@@ -25,3 +25,19 @@ do not bound peak memory.
 A match establishes only literal path membership in the supplied list.
 Review the scanner exit status, revision, tree completeness and any base
 IDs separately. A report producer can supply inaccurate locations.
+
+## Verified copies and automation
+
+Only confirm a directory you have checked against the scanner configuration.
+Never derive confirmation from the report or an untrusted workflow input.
+The copy retains all report data, including snippets and any embedded secrets.
+Choose a private output directory under your control. Check downstream
+fingerprints and links before using a modified report. Rewriting paths
+can invalidate signatures or change alert identity.
+
+Pin third-party actions to reviewed full commit IDs. Use a trusted checkout,
+read-only permissions and a clean runner. Keep report generation separate
+from privileged jobs. Avoid running local actions from untrusted pull
+requests in a privileged context. Pass action outputs to shell steps through
+quoted environment variables. The optional copy lives under RUNNER_TEMP.
+Use an ephemeral runner or arrange cleanup on persistent runners.
