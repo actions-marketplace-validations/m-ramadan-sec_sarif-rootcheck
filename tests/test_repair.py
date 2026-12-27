@@ -201,3 +201,29 @@ class RepairTests(unittest.TestCase):
                 prefix="services/api",
             )
         self.assertFalse(self.output.exists())
+
+    def test_clean_and_repeated_findings_across_runs(self) -> None:
+        doc = json.loads(SOURCE)
+        results = doc["runs"][0]["results"]
+        results.append(results[0])
+        clean = json.loads((EXAMPLES / "corrected.sarif").read_bytes())["runs"][0]
+        doc["runs"].extend([clean, {"results": []}])
+        checks, changed = evaluate(
+            json.dumps(doc), TREE, destination=self.output, prefix="services/api"
+        )
+        self.assertEqual(changed, 3)
+        self.assertEqual([c.status for c in checks], ["matched", "matched", "empty"])
+        self.assertEqual(json.loads(self.output.read_bytes())["runs"][1], clean)
+
+    def test_different_prefixes_cannot_share_one_confirmation(self) -> None:
+        doc = json.loads(SOURCE)
+        second = json.loads(SOURCE)["runs"][0]
+        for result, name in zip(second["results"], ["one.py", "two.py"], strict=True):
+            artifact(result)["uri"] = name
+        doc["runs"].append(second)
+        tree = Manifest(TREE.paths | {"services/web/one.py", "services/web/two.py"})
+        with self.assertRaisesRegex(Refused, "run 1"):
+            evaluate(
+                json.dumps(doc), tree, destination=self.output, prefix="services/api"
+            )
+        self.assertFalse(self.output.exists())
