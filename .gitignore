@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+*.sarif
+!examples/*.sarif
+*.paths
+.env*
+.DS_Store
