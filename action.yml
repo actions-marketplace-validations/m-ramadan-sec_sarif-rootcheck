@@ -1,0 +1,35 @@
+name: SARIF Rootcheck
+description: Check SARIF primary paths against a local Git revision and optionally write a verified copy
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  report:
+    description: Relative path to a SARIF report under the checked out workspace
+    required: true
+  revision:
+    description: HEAD or a full local Git commit or tree ID
+    default: HEAD
+  confirm-prefix:
+    description: Optional reviewed directory for a verified copy in runner temp
+    default: ''
+outputs:
+  status:
+    description: matched, fixed, blocked or error
+    value: ${{ steps.check.outputs.status }}
+  changed:
+    description: Number of primary URIs updated in the verified copy
+    value: ${{ steps.check.outputs.changed }}
+  fixed-report:
+    description: Absolute path to the verified copy when requested and successful
+    value: ${{ steps.check.outputs.fixed-report }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        ROOTCHECK_REPORT: ${{ inputs.report }}
+        ROOTCHECK_REVISION: ${{ inputs.revision }}
+        ROOTCHECK_PREFIX: ${{ inputs.confirm-prefix }}
+      run: python -I -S "$GITHUB_ACTION_PATH/action_runner.py"
