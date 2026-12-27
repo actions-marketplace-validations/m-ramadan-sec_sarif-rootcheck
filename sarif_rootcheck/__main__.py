@@ -7,9 +7,10 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, NoReturn
 
-from .analysis import Check, analyze
+from .analysis import Check, analyze, obj
 from .git_tree import read_tree
 from .paths import InputError, Manifest
+from .repair import Refused, exact_float, repair
 
 MAX_BYTES = 16 * 1024 * 1024
 ADVICE = {
@@ -93,6 +94,35 @@ def render(check: Check) -> None:
     print("  " + ADVICE[check.status])
 
 
+def evaluate(
+    source: str,
+    files: Manifest,
+    *,
+    show: bool = False,
+    destination: Path | None = None,
+    prefix: str | None = None,
+) -> tuple[list[Check], int]:
+    if (destination is None) != (prefix is None):
+        raise InputError("--fix-output and --confirm-prefix must be used together")
+    document = obj(
+        json.loads(
+            source,
+            object_pairs_hook=unique,
+            parse_constant=invalid_number,
+            parse_float=exact_float if destination is not None else float,
+        )
+    )
+    if destination is not None and prefix is not None:
+        return repair(document, source, files, prefix, destination, MAX_BYTES, show)
+    return analyze(document, files, show), 0
+
+
+def error_message(exc: Exception) -> str:
+    if isinstance(exc, (InputError, Refused)):
+        return str(exc)
+    return "cannot read UTF-8 inputs or parse JSON"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="sarif-rootcheck",
@@ -123,6 +153,17 @@ def main() -> int:
         action="store_true",
         help="include a unique prefix and example paths in output",
     )
+    parser.add_argument(
+        "--fix-output",
+        type=Path,
+        metavar="NEW_FILE",
+        help="write a verified copy without overwriting any file",
+    )
+    parser.add_argument(
+        "--confirm-prefix",
+        metavar="DIR",
+        help="approve this exact repository directory for --fix-output",
+    )
     args = parser.parse_args()
     if args.git is not None and args.null:
         parser.error("--null is only for a supplied manifest")
@@ -131,27 +172,42 @@ def main() -> int:
     if args.report == args.manifest == "-":
         parser.error("only one input may use stdin")
     try:
-        document = json.loads(
-            read(args.report), object_pairs_hook=unique, parse_constant=invalid_number
-        )
+        source_text = read(args.report)
         if args.git is not None:
             revision = "HEAD" if args.rev is None else args.rev
             files = manifest(read_tree(args.git, revision, MAX_BYTES), nul=True)
         else:
             files = manifest(read(args.manifest), args.null)
-        checks = analyze(document, files, args.show_paths)
-    except (OSError, ValueError, RecursionError) as exc:
-        reason = (
-            str(exc)
-            if isinstance(exc, InputError)
-            else "cannot read UTF-8 inputs or parse JSON"
+        checks, changed = evaluate(
+            source_text,
+            files,
+            show=args.show_paths,
+            destination=args.fix_output,
+            prefix=args.confirm_prefix,
         )
+    except (OSError, ValueError, RecursionError) as exc:
+        reason = error_message(exc)
+        if isinstance(exc, Refused):
+            if args.json:
+                print(
+                    encode(
+                        {"schema": 1, "fix": {"status": "refused", "reason": reason}}
+                    )
+                )
+            else:
+                print("sarif-rootcheck: repair refused:", reason, file=sys.stderr)
+            return 1
         print("sarif-rootcheck:", reason, file=sys.stderr)
         return 2
 
     if args.json:
-        print(encode({"schema": 1, "runs": [asdict(c) for c in checks]}))
+        response: dict[str, object] = {"schema": 1, "runs": [asdict(c) for c in checks]}
+        if args.fix_output is not None:
+            response["fix"] = {"status": "written", "changed": changed}
+        print(encode(response))
     else:
+        if args.fix_output is not None:
+            print(f"Verified copy written. Updated {changed} primary URI(s).")
         for check in checks:
             render(check)
     return int(any(c.status not in {"matched", "empty"} for c in checks))
