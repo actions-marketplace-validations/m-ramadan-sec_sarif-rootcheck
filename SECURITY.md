@@ -11,6 +11,11 @@ the command and its Python environment outside untrusted checkouts. Use
 an isolated CI job with minimal permissions, no secrets and resource limits.
 Do not execute report values or interpolate them into shell commands.
 
+Use `--git` only with a trusted Git executable, environment and local
+checkout. Git can read repository configuration. For untrusted repositories
+use a plain manifest exported in isolation. Git mode lists a local snapshot
+without fetching missing objects. It excludes changes outside that snapshot.
+
 The CLI reads the named inputs or stdin. It never follows paths inside the
 report. Inputs can contain secrets. Keep them out of logs and artifacts.
 Path disclosure requires `--show-paths`. Counts and result indices can still

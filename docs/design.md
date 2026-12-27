@@ -5,6 +5,15 @@ duplicate JSON keys, and renders plain text or JSON. The plain manifest format
 accepts LF and CRLF. A NUL manifest must end in NUL. Use Git's binary output
 for real trees so a newline in a filename cannot be mistaken for two entries.
 
+With `--git ROOT`, `git_tree.py` obtains the same NUL-delimited manifest
+using `git ls-tree`. It selects the checkout's explicit `.git` entry so a
+missing checkout cannot silently select an ancestor. It accepts HEAD or a
+full 40 or 64 digit hexadecimal object ID, runs without a shell, discards
+Git diagnostics and disables transports, prompts and lazy fetches. Git
+gets a 30-second time limit and the same 16 MiB output limit as a supplied
+manifest. A failed listing discards all output. No report field is passed
+to Git. The comparison and JSON format are identical in both modes.
+
 `analysis.py` visits each run separately. It examines only the first location
 of each result. It requires an explicit results array. A missing primary URI
 counts as unsupported. Fields outside this subset, including invocation

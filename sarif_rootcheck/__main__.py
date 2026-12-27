@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from .analysis import Check, analyze
+from .git_tree import read_tree
 from .paths import InputError, Manifest
 
 MAX_BYTES = 16 * 1024 * 1024
@@ -99,7 +100,18 @@ def main() -> int:
         allow_abbrev=False,
     )
     parser.add_argument("report", help="SARIF 2.1.0 file, or - for stdin")
-    parser.add_argument("manifest", help="UTF-8 paths, one per line, or - for stdin")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "manifest", nargs="?", help="UTF-8 paths, one per line, or - for stdin"
+    )
+    source.add_argument(
+        "--git", metavar="ROOT", help="read paths from a trusted local Git checkout"
+    )
+    parser.add_argument(
+        "--rev",
+        metavar="ID",
+        help="with --git, use a full local commit or tree ID (default HEAD)",
+    )
     parser.add_argument(
         "--null", action="store_true", help="read a NUL-terminated manifest from Git"
     )
@@ -112,13 +124,21 @@ def main() -> int:
         help="include a unique prefix and example paths in output",
     )
     args = parser.parse_args()
+    if args.git is not None and args.null:
+        parser.error("--null is only for a supplied manifest")
+    if args.rev is not None and args.git is None:
+        parser.error("--rev requires --git")
     if args.report == args.manifest == "-":
         parser.error("only one input may use stdin")
     try:
         document = json.loads(
             read(args.report), object_pairs_hook=unique, parse_constant=invalid_number
         )
-        files = manifest(read(args.manifest), args.null)
+        if args.git is not None:
+            revision = "HEAD" if args.rev is None else args.rev
+            files = manifest(read_tree(args.git, revision, MAX_BYTES), nul=True)
+        else:
+            files = manifest(read(args.manifest), args.null)
         checks = analyze(document, files, args.show_paths)
     except (OSError, ValueError, RecursionError) as exc:
         reason = (

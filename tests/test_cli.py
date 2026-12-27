@@ -93,3 +93,15 @@ class CliTests(unittest.TestCase):
             [r["status"] for r in json.loads(p.stdout)["runs"]],
             ["matched", "unsupported"],
         )
+
+    def test_exclusive_manifest_options(self) -> None:
+        for args in [
+            (),
+            (TREE, "--git", "."),
+            ("--null", "--git", "."),
+            (TREE, "--rev", "HEAD"),
+        ]:
+            p = cli(REPORT, *args)
+            self.assertEqual(p.returncode, 2)
+            self.assertFalse(p.stdout)
+            self.assertNotIn(b"Traceback", p.stderr)

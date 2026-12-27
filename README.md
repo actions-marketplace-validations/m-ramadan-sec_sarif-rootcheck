@@ -38,12 +38,38 @@ To check the corrected example and get exit 0, run
 python -m sarif_rootcheck examples/corrected.sarif examples/tree.txt
 ```
 
+## Try it against this checkout
+
+With Git installed, run this synthetic example at the root of this clone.
+
+```sh
+python -m sarif_rootcheck examples/checkout.sarif --git . --show-paths
+```
+
+The example reports `analysis.py` and `paths.py` without their package
+directory. Expect exit 1 and a single suggested prefix, `sarif_rootcheck/`.
+No scanner or upload is involved.
+
 ## Check your own report
 
 Install the command from a trusted clone with `python -m pip install .` in a
-virtual environment. Building may download setuptools. In the repository you
-scanned, use a binary-safe shell such as Bash and the exact Git revision
-analyzed. Here the scan was of HEAD.
+virtual environment. Building may download setuptools. For a trusted local
+checkout, run this from its root when you scanned the current commit.
+
+```sh
+sarif-rootcheck report.sarif --git .
+```
+
+Use `--git /path/to/checkout` to select another repository. Git mode reads
+HEAD by default, ignoring staged, modified and untracked files. To check a
+different snapshot, add `--rev` followed by a full local commit or tree ID.
+Branch names, short IDs and revision expressions are rejected. A missing
+revision or unavailable Git returns exit 2. Use the exact revision scanned.
+
+### Using a separate manifest
+
+For an untrusted checkout, supply an exported file list from a trusted source.
+You can also pipe a manifest from Git in a binary-safe shell such as Bash.
 
 ```bash
 set -o pipefail
@@ -72,7 +98,7 @@ examples per run. Treat those values as untrusted. JSON schema 1 returns
 - The check models [GitHub's repository-relative interpretation](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support) of **relative** primary URIs. It counts base IDs without resolving them.
 - Only inline SARIF 2.1.0 `results[].locations[0].physicalLocation.artifactLocation.uri` is checked. Absolute URIs, parent traversal, index-only references and missing primary paths need review.
 - Path membership cannot establish intent, detect a wrong file that already exists, verify line numbers, follow symlinks, validate the full SARIF schema or predict upload success.
-- Reports stay unchanged. The command reads the two supplied inputs and never opens a reported path, runs Git or contacts a service.
+- Reports stay unchanged. The command never follows a reported path. Only `--git` invokes Git, with network transports disabled. Manifest mode needs no Git installation.
 
 See [the design](docs/design.md), [evidence and alternatives](docs/landscape.md)
 and [reproducible comparison](docs/comparison.md).
