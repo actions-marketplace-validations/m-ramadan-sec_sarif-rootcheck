@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sarif-rootcheck"
+version = "0.1.0"
+description = "Check relative SARIF paths against a Git tree before upload"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/m-ramadan-sec/sarif-rootcheck"
+
+[project.scripts]
+sarif-rootcheck = "sarif_rootcheck.__main__:main"
+
+[tool.setuptools]
+packages = ["sarif_rootcheck"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.mypy]
+strict = true
+python_version = "3.11"

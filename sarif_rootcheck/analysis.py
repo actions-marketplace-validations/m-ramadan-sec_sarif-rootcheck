@@ -114,6 +114,8 @@ def analyze(document: object, files: Manifest, show: bool = False) -> list[Check
     runs = array(report.get("runs"))
     if report.get("version") != "2.1.0" or not runs:
         raise InputError("expected SARIF 2.1.0 with at least one run")
+    if len(runs) > 1000:
+        raise InputError("too many runs; split the report")
     budget = Budget()
     return [
         check_run(index, array(obj(run).get("results")), files, budget, show)
