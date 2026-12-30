@@ -1,4 +1,6 @@
-# sarif-rootcheck
+# <img src="assets/mark.svg" width="40" alt=""> SARIF Rootcheck
+
+[Website](https://sarif.moramadan.com/) · [العربية](https://sarif.moramadan.com/ar.html) · [Release v0.2.0](https://github.com/m-ramadan-sec/sarif-rootcheck/releases/tag/v0.2.0) · [GitHub Marketplace](https://github.com/marketplace/actions/sarif-rootcheck)
 
 Check whether SARIF findings point to files in the commit you plan to upload
 them against. When a monorepo scan drops a directory prefix, find out whether
