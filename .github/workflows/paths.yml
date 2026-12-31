@@ -27,5 +27,5 @@ jobs:
             db="$RUNNER_TEMP/$scope"
             codeql database create "$db" --language=python --source-root="$src"
             codeql database analyze "$db" cases/queries/Paths.ql --format=sarif-latest --output="$db.sarif"
-            PYTHONPATH=. python3 cases/inspect.py "$db.sarif"
+            PYTHONPATH=. python3 cases/path_results.py "$db.sarif"
           done

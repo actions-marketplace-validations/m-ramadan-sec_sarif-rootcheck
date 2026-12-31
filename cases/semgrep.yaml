@@ -1,0 +1,6 @@
+rules:
+  - id: fixture-marker
+    languages: [python]
+    message: Rootcheck fixture
+    severity: INFO
+    pattern: print("ROOTCHECK_DEMO")

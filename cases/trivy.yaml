@@ -1,0 +1,6 @@
+rules:
+  - id: fixture-marker
+    category: fixture
+    title: Rootcheck fixture
+    severity: LOW
+    regex: 'ROOTCHECK_DEMO'
