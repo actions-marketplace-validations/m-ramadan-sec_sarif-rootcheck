@@ -18,7 +18,7 @@ jobs:
           python-version: '3.13'
       - name: Restore the missing package directory in a copy
         id: review
-        uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+        uses: m-ramadan-sec/sarif-rootcheck@v0.3.0
         with:
           report: examples/checkout.sarif
           confirm-prefix: sarif_rootcheck/
@@ -47,6 +47,6 @@ jobs:
           git diff --exit-code -- examples/checkout.sarif
           cp "$COPY" verified-demo.sarif
       - name: Check the verified report with the default action
-        uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+        uses: m-ramadan-sec/sarif-rootcheck@v0.3.0
         with:
           report: verified-demo.sarif

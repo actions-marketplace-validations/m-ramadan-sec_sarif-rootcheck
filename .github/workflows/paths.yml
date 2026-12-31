@@ -1,0 +1,31 @@
+name: Reproduce CodeQL paths
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the CodeQL bundle and compare source roots on two synthetic files
+        shell: bash
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 -o bundle.zst https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.7/codeql-bundle-linux64.tar.zst
+          echo '929faa2683c903257ba137f4433611ba7780993fa323286173211949cf6cf29e  bundle.zst' | sha256sum -c -
+          tar --zstd -xf bundle.zst
+          export PATH="$RUNNER_TEMP/codeql:$PATH"
+          cd "$GITHUB_WORKSPACE"
+          codeql version
+          for scope in nested root; do
+            src="$PWD/cases/demo"
+            if [[ $scope == nested ]]; then src="$src/services/api"; fi
+            db="$RUNNER_TEMP/$scope"
+            codeql database create "$db" --language=python --source-root="$src"
+            codeql database analyze "$db" cases/queries/Paths.ql --format=sarif-latest --output="$db.sarif"
+            PYTHONPATH=. python3 cases/path_results.py "$db.sarif"
+          done

@@ -1,6 +1,6 @@
 """Check runs independently so one tool cannot lend evidence to another."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from .paths import Budget, InputError, Manifest, relative_path
@@ -39,6 +39,7 @@ class Check:
     candidate_count: int
     prefix: str | None
     examples: list[dict[str, object]]
+    source_hint: str | None = None
 
 
 def check_run(
@@ -117,7 +118,28 @@ def analyze(document: object, files: Manifest, show: bool = False) -> list[Check
     if len(runs) > 1000:
         raise InputError("too many runs; split the report")
     budget = Budget()
-    return [
-        check_run(index, array(obj(run).get("results")), files, budget, show)
-        for index, run in enumerate(runs)
-    ]
+    checks = []
+    for index, item in enumerate(runs):
+        run = obj(item)
+        check = check_run(index, array(run.get("results")), files, budget, show)
+        checks.append(replace(check, source_hint=source_hint(run, check.status)))
+    return checks
+
+
+# Do not interpolate untrusted tool names, paths or invocation data in CI logs.
+def source_hint(run: dict[str, Any], status: str) -> str | None:
+    if status in {"matched", "empty"}:
+        return None
+    tool = run.get("tool")
+    driver = tool.get("driver") if isinstance(tool, dict) else None
+    name = driver.get("name") if isinstance(driver, dict) else None
+    scanner = name.casefold().strip() if isinstance(name, str) else ""
+    if status == "unsupported":
+        return "Inspect the SARIF location format and URI base before changing the scan root."
+    if scanner in {"semgrep", "semgrep oss"}:
+        return "Semgrep: check the scan step's working-directory. Run from the checkout root and keep the intended target filters."
+    if scanner == "codeql":
+        return "CodeQL: check database create --source-root. Use the checkout root, rebuild the database and regenerate SARIF."
+    if scanner == "trivy":
+        return "Trivy: check the filesystem target and working-directory. Run trivy fs . from the checkout root with the intended exclusions."
+    return "Compare the scanner working directory and upload checkout root at the same revision."

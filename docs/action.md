@@ -21,7 +21,7 @@ After your scanner creates `results.sarif`, add this step to the same job.
 ```yaml
 - name: Gate SARIF upload
   id: rootcheck
-  uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+  uses: m-ramadan-sec/sarif-rootcheck@v0.3.0
   with:
     report: results.sarif
 ```

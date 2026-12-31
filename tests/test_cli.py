@@ -96,7 +96,7 @@ class CliTests(unittest.TestCase):
 
     def test_exclusive_manifest_options(self) -> None:
         for args in [
-            (),
+            ("--null",),
             (TREE, "--git", "."),
             ("--null", "--git", "."),
             (TREE, "--rev", "HEAD"),
