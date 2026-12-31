@@ -7,6 +7,6 @@
  */
 import python
 
-from Module m
-where m.getName() = "alpha" or m.getName() = "beta"
-select m, "Fixture module."
+from Call c
+where c.getLocation().getFile().getBaseName() in ["alpha.py", "beta.py"]
+select c, "Fixture call."
