@@ -1,4 +1,4 @@
-# <img src="assets/mark.svg" width="40" alt=""> SARIF Rootcheck
+# <img src="assets/badge.png" width="40" alt=""> SARIF Rootcheck
 
 [Website](https://sarif.moramadan.com/) · [العربية](https://sarif.moramadan.com/ar.html) · [Release v0.2.0](https://github.com/m-ramadan-sec/sarif-rootcheck/releases/tag/v0.2.0) · [GitHub Marketplace](https://github.com/marketplace/actions/sarif-rootcheck)
 
@@ -164,5 +164,6 @@ examples per run. Treat those values as untrusted. JSON schema 1 returns
 See [the design](docs/design.md), [evidence and alternatives](docs/landscape.md)
 and [reproducible comparison](docs/comparison.md).
 
-Maintained by [m-ramadan-sec](https://github.com/m-ramadan-sec).
+Maintained by [Mohamed Ramadan](https://www.moramadan.com/) ([m-ramadan-sec](https://github.com/m-ramadan-sec)).
+
 [MIT license](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
