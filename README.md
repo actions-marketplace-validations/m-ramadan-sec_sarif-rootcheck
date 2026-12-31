@@ -1,6 +1,6 @@
 # <img src="assets/badge.png" width="40" alt=""> SARIF Rootcheck
 
-[Website](https://sarif.moramadan.com/) · [العربية](https://sarif.moramadan.com/ar/) · [Release v0.2.0](https://github.com/m-ramadan-sec/sarif-rootcheck/releases/tag/v0.2.0) · [GitHub Marketplace](https://github.com/marketplace/actions/sarif-rootcheck)
+[Website](https://sarif.moramadan.com/) · [العربية](https://sarif.moramadan.com/ar/) · [Release v0.3.0](https://github.com/m-ramadan-sec/sarif-rootcheck/releases/tag/v0.3.0) · [GitHub Marketplace](https://github.com/marketplace/actions/sarif-rootcheck)
 
 Check whether SARIF findings point to files in the commit you plan to upload
 them against. When a monorepo scan drops a directory prefix, find out whether
@@ -14,6 +14,8 @@ sarif-rootcheck reports the ambiguity and leaves the decision to you.
 Use the [GitHub Action](#github-action) to stop a bad upload or
 [write a verified copy](#safe-auto-fix) after reviewing the scan directory.
 Checking alone never modifies a report.
+
+[Reproduce the Semgrep, Trivy and CodeQL path cases](docs/scanner-cases.md). For mismatches the CLI and Action print a source hint. JSON includes `source_hint` per run.
 
 ## Try it
 
@@ -77,7 +79,7 @@ after checkout and report generation in a trusted job.
 
 ```yaml
 - name: Check report paths before upload
-  uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+  uses: m-ramadan-sec/sarif-rootcheck@v0.3.0
   with:
     report: results.sarif
 ```
@@ -89,7 +91,7 @@ configuration and consume `steps.rootcheck.outputs.fixed-report` on success.
 ```yaml
 - name: Verify a corrected copy
   id: rootcheck
-  uses: m-ramadan-sec/sarif-rootcheck@v0.2.0
+  uses: m-ramadan-sec/sarif-rootcheck@v0.3.0
   with:
     report: results.sarif
     confirm-prefix: services/api/
@@ -98,6 +100,8 @@ configuration and consume `steps.rootcheck.outputs.fixed-report` on success.
 The action never uploads results. See the [runnable workflow and outputs](docs/action.md)
 for a complete synthetic example and the [security guide](SECURITY.md) for
 permissions and pinning.
+
+[Reproduce the Semgrep, Trivy and CodeQL path cases](docs/scanner-cases.md). For mismatches the CLI and Action print a source hint. JSON includes `source_hint` per run.
 
 ## Try it against this checkout
 
@@ -115,11 +119,13 @@ No scanner or upload is involved.
 
 Install the command from a trusted clone with `python -m pip install .` in a
 virtual environment. Building may download setuptools. For a trusted local
-checkout, run this from its root when you scanned the current commit.
+checkout, run this from the root or any subdirectory when you scanned the current commit.
 
 ```sh
-sarif-rootcheck report.sarif --git .
+sarif-rootcheck report.sarif
 ```
+
+The CLI starts at the current directory and finds the nearest checkout. It never selects a repository from report contents.
 
 Use `--git /path/to/checkout` to select another repository. Git mode reads
 HEAD by default, ignoring staged, modified and untracked files. To check a
@@ -159,7 +165,7 @@ examples per run. Treat those values as untrusted. JSON schema 1 returns
 - The check models [GitHub's repository-relative interpretation](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support) of **relative** primary URIs. It counts base IDs without resolving them.
 - Only inline SARIF 2.1.0 `results[].locations[0].physicalLocation.artifactLocation.uri` is checked. Absolute URIs, parent traversal, index-only references and missing primary paths need review.
 - Path membership cannot establish intent, detect a wrong file that already exists, verify line numbers, follow symlinks, validate the full SARIF schema or predict upload success.
-- The original report stays unchanged. The command never follows a reported path. Only `--git` invokes Git, with network transports disabled. Manifest mode needs no Git installation.
+- The original report stays unchanged. The command never follows a reported path. Checkout mode invokes Git, with network transports disabled. Manifest mode needs no Git installation.
 
 See [the design](docs/design.md), [evidence and alternatives](docs/landscape.md)
 and [reproducible comparison](docs/comparison.md).

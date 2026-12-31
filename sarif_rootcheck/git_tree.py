@@ -58,3 +58,12 @@ def read_tree(root: str, revision: str, limit: int) -> str:
     except OSError as exc:
         raise InputError("cannot run Git; install Git or supply a manifest") from exc
     return data.decode("utf-8")
+
+
+def checkout_root() -> str:
+    """Discover the nearest checkout from the caller's directory, never the report."""
+    current = Path.cwd()
+    for candidate in (current, *current.parents):
+        if (candidate / ".git").exists():
+            return str(candidate)
+    raise InputError("no checkout found here; supply --git ROOT or a manifest")

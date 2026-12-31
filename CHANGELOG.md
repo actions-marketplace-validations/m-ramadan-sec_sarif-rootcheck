@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-31
+
+- Locate the nearest local checkout when no manifest or explicit root is supplied.
+- Suggest upstream path settings for Semgrep, CodeQL and Trivy without echoing report metadata.
+- Document and reproduce six root and nested SARIF cases.
+
 ## 0.2.0 — 2026-12-27
 
 - Add a GitHub composite action with check-only defaults, a blocking exit status and optional verified output in runner temp.

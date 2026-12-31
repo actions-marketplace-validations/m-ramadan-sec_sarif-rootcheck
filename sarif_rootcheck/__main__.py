@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from .analysis import Check, analyze, obj
-from .git_tree import read_tree
+from .git_tree import checkout_root, read_tree
 from .paths import InputError, Manifest
 from .repair import Refused, exact_float, repair
 
@@ -92,6 +92,8 @@ def render(check: Check) -> None:
         label = " " + encode(sample["path"]) if "path" in sample else ""
         print(f"  result {sample['result']}  {sample['reason']}{label}")
     print("  " + ADVICE[check.status])
+    if check.source_hint:
+        print("  " + check.source_hint)
 
 
 def evaluate(
@@ -126,11 +128,11 @@ def error_message(exc: Exception) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="sarif-rootcheck",
-        description="Check relative primary SARIF paths against a repository file list.",
+        description="Check relative primary SARIF paths against the current Git checkout (HEAD) or a file list.",
         allow_abbrev=False,
     )
     parser.add_argument("report", help="SARIF 2.1.0 file, or - for stdin")
-    source = parser.add_mutually_exclusive_group(required=True)
+    source = parser.add_mutually_exclusive_group()
     source.add_argument(
         "manifest", nargs="?", help="UTF-8 paths, one per line, or - for stdin"
     )
@@ -140,7 +142,7 @@ def main() -> int:
     parser.add_argument(
         "--rev",
         metavar="ID",
-        help="with --git, use a full local commit or tree ID (default HEAD)",
+        help="in Git mode, use a full local commit or tree ID (default HEAD)",
     )
     parser.add_argument(
         "--null", action="store_true", help="read a NUL-terminated manifest from Git"
@@ -165,17 +167,18 @@ def main() -> int:
         help="approve this exact repository directory for --fix-output",
     )
     args = parser.parse_args()
-    if args.git is not None and args.null:
+    if args.manifest is None and args.null:
         parser.error("--null is only for a supplied manifest")
-    if args.rev is not None and args.git is None:
-        parser.error("--rev requires --git")
+    if args.rev is not None and args.manifest is not None:
+        parser.error("--rev requires Git mode")
     if args.report == args.manifest == "-":
         parser.error("only one input may use stdin")
     try:
         source_text = read(args.report)
-        if args.git is not None:
+        if args.manifest is None:
+            root = checkout_root() if args.git is None else args.git
             revision = "HEAD" if args.rev is None else args.rev
-            files = manifest(read_tree(args.git, revision, MAX_BYTES), nul=True)
+            files = manifest(read_tree(root, revision, MAX_BYTES), nul=True)
         else:
             files = manifest(read(args.manifest), args.null)
         checks, changed = evaluate(
