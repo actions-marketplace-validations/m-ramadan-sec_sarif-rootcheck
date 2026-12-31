@@ -164,5 +164,6 @@ examples per run. Treat those values as untrusted. JSON schema 1 returns
 See [the design](docs/design.md), [evidence and alternatives](docs/landscape.md)
 and [reproducible comparison](docs/comparison.md).
 
-Maintained by [m-ramadan-sec](https://github.com/m-ramadan-sec).
+Maintained by [Mohamed Ramadan](https://www.moramadan.com/) ([m-ramadan-sec](https://github.com/m-ramadan-sec)).
+
 [MIT license](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
